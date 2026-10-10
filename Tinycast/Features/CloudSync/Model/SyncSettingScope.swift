@@ -42,7 +42,7 @@ enum SyncSettingScope {
             .navigationCommands, .windowShortcuts, .windowAliases, .windowManagementCommands,
             .clipboardCommands, .emojiCommands, .calendarCommands:
             .hotkeysAndAliases
-        case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior,
+        case .automaticallyCheckForUpdates, .popToRootTimeout, .escapeKeyBehavior, .launcherShortcutBehavior,
             .autoSwitchInputSource, .supportReminders, .openOnCursorScreen, .paletteDraggable,
             .calcNumberStyle, .launcherShowsSuggestions, .rootSearchSensitivity,
             .customCommandsShowInLauncher, .quicklinksShowInLauncher, .quicklinkOpensNewWindow,
