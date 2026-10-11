@@ -180,6 +180,61 @@ struct PaletteMenuClickTests {
         #expect(header.boundaries.isEmpty)
         header.editor.unmarkText()
     }
+
+    // MARK: Bare Space
+
+    @Test func aSpaceAliasConsumesTheEventBeforeInsertion() throws {
+        let space = try BareSpace()
+        try space.press()
+        #expect(space.activations == 1)
+        #expect(space.editor.string.isEmpty)
+    }
+
+    @Test func anUnassignedSpaceTypesNormally() throws {
+        let space = try BareSpace(consumes: false)
+        try space.press()
+        #expect(space.activations == 1)
+        #expect(space.editor.string == " ")
+    }
+
+    @Test func aModifiedSpaceNeverInvokesTheAlias() throws {
+        let space = try BareSpace()
+        for modifier: NSEvent.ModifierFlags in [.shift, .control, .command, .option, .function] {
+            try space.press(modifiers: modifier)
+        }
+        #expect(space.activations == 0)
+    }
+
+    @Test func holdingSpaceDoesNotReactivateTheAlias() throws {
+        let space = try BareSpace()
+        try space.press(repeating: true)
+        #expect(space.activations == 0)
+    }
+
+    @Test func anOpenMenuOwnsSpace() throws {
+        let space = try BareSpace()
+        space.state.menuOpen = true
+        try space.press()
+        #expect(space.activations == 0)
+    }
+
+    @Test func paletteCompositionOwnsSpace() throws {
+        let space = try BareSpace()
+        space.state.isComposing = true
+        try space.press()
+        #expect(space.activations == 0)
+    }
+
+    @Test func nativeMarkedTextOwnsSpaceBeforePaletteCompositionUpdates() throws {
+        let space = try BareSpace()
+        space.editor.setMarkedText(
+            "x", selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0))
+        try #require(space.editor.hasMarkedText())
+        try space.press()
+        #expect(space.activations == 0)
+        space.editor.unmarkText()
+    }
 }
 
 @MainActor
@@ -290,6 +345,39 @@ private final class HeaderField {
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: palette.panel.windowNumber,
                 context: nil, characters: characters, charactersIgnoringModifiers: characters,
                 isARepeat: false, keyCode: UInt16(code)))
+        palette.panel.sendEvent(event)
+    }
+}
+
+/// The launcher's field editor with `onBareSpace` counting what reaches it.
+@MainActor
+private final class BareSpace {
+    let editor: NSTextView
+    let state: PaletteState
+    private(set) var activations = 0
+    private let palette: PaletteFixture
+
+    init(consumes: Bool = true) throws {
+        palette = try PaletteFixture()
+        state = palette.state
+        state.mode = .launcher
+        let (field, _) = palette.addTextViews()
+        try #require(palette.panel.makeFirstResponder(field))
+        editor = try #require(palette.panel.firstResponder as? NSTextView)
+        editor.string = ""
+        palette.panel.onBareSpace = { [weak self] in
+            self?.activations += 1
+            return consumes
+        }
+    }
+
+    func press(modifiers: NSEvent.ModifierFlags = [], repeating: Bool = false) throws {
+        let event = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: palette.panel.windowNumber,
+                context: nil, characters: " ", charactersIgnoringModifiers: " ",
+                isARepeat: repeating, keyCode: UInt16(kVK_Space)))
         palette.panel.sendEvent(event)
     }
 }

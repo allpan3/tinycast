@@ -186,6 +186,50 @@ struct LauncherSettingsFileTests {
         #expect(launcher.hotKeys.binding(for: .togglePalette) == Self.chord)
         #expect(launcher.hotKeys.binding(for: .command(.clipboardHistory)) == nil)
     }
+
+    // MARK: Space aliases
+
+    @Test func aSingleSpaceIsAnAliasButOtherBlanksAreNot() throws {
+        let scratch = try ScratchDefaults("space-alias")
+        let aliases = AliasStore(defaults: scratch.defaults)
+        let key = CommandID.searchFiles.rawValue
+        aliases.setAlias(" ", for: key)
+        #expect(aliases.alias(for: key) == " ")
+        #expect(AliasStore(defaults: scratch.defaults).alias(for: key) == " ", "Space survives reloading")
+        let revision = aliases.revision
+        aliases.setAlias(" ", for: key)
+        #expect(aliases.revision == revision, "saving Space again keeps the revision")
+        aliases.setAlias("", for: key)
+        #expect(aliases.alias(for: key) == nil)
+        #expect(AliasStore(defaults: scratch.defaults).alias(for: key) == nil, "clearing Space is persisted")
+        for blank in ["  ", "\t", "\n", " \t "] {
+            aliases.setAlias(blank, for: key)
+            #expect(aliases.alias(for: key) == nil, "other blank aliases are discarded")
+        }
+    }
+
+    @Test func aBackupImportKeepsASpaceAliasAndDropsOtherBlanks() throws {
+        let scratch = try ScratchDefaults("space-alias-import")
+        let aliases = AliasStore(defaults: scratch.defaults)
+        let key = CommandID.searchFiles.rawValue
+        aliases.replace([key: " ", "blank": "  ", "empty": "", "normal": "files "])
+        #expect(aliases.alias(for: key) == " ")
+        #expect(aliases.aliases.count == 2)
+        #expect(aliases.alias(for: "normal") == "files ", "normal aliases stay as typed")
+        #expect(AliasStore(defaults: scratch.defaults).alias(for: key) == " ", "imported Space is persisted")
+    }
+
+    @Test func settingsJSONAppliesRendersAndClearsASpaceAlias() throws {
+        let launcher = try Launcher()
+        let binding = launcher.file.commandsBinding(for: .fileSearchCommands, owner: .fileSearch)
+        let key = CommandID.searchFiles.rawValue
+        #expect(binding.write(.object(["search-files": .object(["alias": " "])])).isEmpty)
+        #expect(launcher.aliases.alias(for: key) == " ")
+        #expect(binding.read()["search-files"]?["alias"] == " ")
+        #expect(binding.write(.object(["search-files": .object(["alias": ""])])).isEmpty)
+        #expect(launcher.aliases.alias(for: key) == nil)
+        #expect(binding.read()["search-files"] == nil, "the cleared record no longer renders")
+    }
 }
 
 @MainActor
