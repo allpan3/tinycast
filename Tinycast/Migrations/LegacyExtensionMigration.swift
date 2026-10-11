@@ -25,7 +25,7 @@ enum LegacyExtensionMigration {
         {
             defaults.removeObject(forKey: key)
         }
-        for key in ["favoriteApps", "hiddenLauncherItems"] {
+        for key in ["favoriteApps", "hiddenLauncherItems", "launcherImmediateAliases"] {
             removeValues(from: defaults, key: key, matching: isEntry)
         }
         if let aliases = defaults.dictionary(forKey: "launcherAliases"), aliases.keys.contains(where: isEntry)

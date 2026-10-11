@@ -74,9 +74,10 @@ per choice, and Quit leading the actions. It stays up when another app is active
   `extensionPackageManager`, `extensionCustomSearchPaths`, `extensionAppearances`,
   `boundExtensionCommandEntryIDs`, `raycastBackupNoticeAcknowledged`,
   `hotkey.extensionCommand.extension:*` and the old commands' `NSStatusItem` keys.
-- Strip `extension:` keys from `favoriteApps`, `hiddenLauncherItems`, `launcherAliases` and
-  launcher ranking, including expired visits. Remove `extensionCommand` from `hiddenLauncherKinds`
-  and `extensions` from `iCloudSyncDisabledCategories` and `iCloudSyncOptedInCategories`.
+- Strip `extension:` keys from `favoriteApps`, `hiddenLauncherItems`, `launcherAliases`,
+  `launcherImmediateAliases` and launcher ranking, including expired visits.
+  Remove `extensionCommand` from `hiddenLauncherKinds` and `extensions`
+  from `iCloudSyncDisabledCategories` and `iCloudSyncOptedInCategories`.
   Filter the same launcher data on backup restore. Leave exported backup archives alone.
 - When the user has enabled the settings mirror, remove `extensions.showInLauncher` and
   `extensions.enabled` on import and reload. Preserve unrelated fields and report invalid JSON.
@@ -130,7 +131,8 @@ to sync. Old clients can publish retired data again after retirement.
   "Remove them to delete them and their data from this Mac.", "Going back to %@ %@…", "Couldn’t go
   back to version %@" and "Download %@ %@". Keep "Try Again" and "Back", which other screens use.
 - [ ] Under `Tinycast/Features/` remove the ranking rewrite from `Launcher/Model/LauncherRankingStore.swift`,
-  the import filters from `Backup/Service/SettingsBackup+Stores.swift` and `Backup/Service/BackupApplier.swift`,
+  the import filters from `Launcher/Service/LauncherSettingsFile.swift`,
+  `Backup/Service/SettingsBackup+Stores.swift` and `Backup/Service/BackupApplier.swift`,
   and the cleanup write from `Settings/Service/SettingsFileRepository.swift`. Restore ordinary parse-only
   imports. Remove the `extensions.showInLauncher` test input in
   `Tests/TinycastTests/Features/Settings/SettingsFileTests.swift`.

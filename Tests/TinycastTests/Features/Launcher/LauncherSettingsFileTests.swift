@@ -234,6 +234,57 @@ extension LauncherSuite {
             #expect(launcher.aliases.alias(for: key) == nil)
             #expect(binding.read()["search-files"] == nil, "the cleared record no longer renders")
         }
+
+        @Test func openingASpaceAliasImmediatelyIsAnExplicitChoice() throws {
+            let scratch = try ScratchDefaults("space-activation")
+            let aliases = AliasStore(defaults: scratch.defaults)
+            let key = CommandID.searchFiles.rawValue
+            aliases.setAlias(" ", for: key)
+            #expect(!aliases.opensImmediately(for: key), "a new Space alias requires Enter")
+            aliases.setOpensImmediately(true, for: key)
+            #expect(aliases.opensImmediately(for: key))
+            #expect(AliasStore(defaults: scratch.defaults).opensImmediately(for: key), "the choice survives relaunch")
+            aliases.setOpensImmediately(false, for: key)
+            #expect(!aliases.opensImmediately(for: key), "the user can return to confirmation")
+
+            aliases.setOpensImmediately(true, for: key)
+            aliases.setAlias("files", for: key)
+            #expect(!aliases.opensImmediately(for: key), "a letter alias cannot open immediately")
+            aliases.setOpensImmediately(true, for: key)
+            #expect(aliases.immediateAliases.isEmpty, "a letter alias cannot opt in")
+            aliases.setAlias(" ", for: key)
+            #expect(!aliases.opensImmediately(for: key), "reassigning Space defaults to confirmation")
+
+            aliases.setOpensImmediately(true, for: key)
+            aliases.removeKeys([key])
+            #expect(aliases.immediateAliases.isEmpty, "removing the entry also removes its choice")
+        }
+
+        @Test func aSpaceAliasFromBeforeTheChoiceKeepsOpeningImmediately() throws {
+            let scratch = try ScratchDefaults("space-activation-upgrade")
+            let key = CommandID.searchFiles.rawValue
+            scratch.defaults.set([key: " "], forKey: "launcherAliases")
+            let existing = AliasStore(defaults: scratch.defaults)
+            #expect(existing.opensImmediately(for: key))
+            existing.setOpensImmediately(false, for: key)
+            #expect(
+                !AliasStore(defaults: scratch.defaults).opensImmediately(for: key),
+                "confirmation persists for an existing Space alias")
+        }
+
+        @Test func settingsJSONCarriesTheImmediateChoices() throws {
+            let launcher = try Launcher()
+            let binding = launcher.file.immediateAliasesBinding(for: .immediateAliases)
+            let key = CommandID.searchFiles.rawValue
+            #expect(binding.write([key, "extension:old/action"].settingsJSON).isEmpty)
+            launcher.aliases.setAlias(" ", for: key)
+            #expect(launcher.aliases.opensImmediately(for: key), "file order cannot discard a later alias's choice")
+            #expect(binding.read() == [key].settingsJSON)
+            #expect(binding.write([true].settingsJSON).count == 1, "an invalid choice is reported")
+            #expect(launcher.aliases.opensImmediately(for: key), "an invalid choice keeps the current one")
+            #expect(binding.write([String]().settingsJSON).isEmpty)
+            #expect(!launcher.aliases.opensImmediately(for: key), "clearing the choices restores confirmation")
+        }
     }
 }
 

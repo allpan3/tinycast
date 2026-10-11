@@ -46,6 +46,7 @@ extension MigrationsSuite {
             defaults.set([native], forKey: "boundExtensionCommandIDs")
             defaults.set(["app", retired, native], forKey: "favoriteApps")
             defaults.set([retired, native], forKey: "hiddenLauncherItems")
+            defaults.set([retired, "app"], forKey: "launcherImmediateAliases")
             defaults.set(["application", "extensionCommand"], forKey: "hiddenLauncherKinds")
             defaults.set([retired: "old", native: "new", "app": "extension:keep"], forKey: "launcherAliases")
             for key in ["iCloudSyncDisabledCategories", "iCloudSyncOptedInCategories"] {
@@ -61,6 +62,7 @@ extension MigrationsSuite {
             #expect(FavoritesStore(defaults: defaults).keys == ["app", native])
             let visibility = VisibilityStore(defaults: defaults)
             #expect(visibility.hiddenItemKeys == [native])
+            #expect(defaults.stringArray(forKey: "launcherImmediateAliases") == ["app"])
             #expect(visibility.disabledKinds == ["application"])
             #expect(AliasStore(defaults: defaults).aliases == [native: "new", "app": "extension:keep"])
             for key in ["iCloudSyncDisabledCategories", "iCloudSyncOptedInCategories"] {
