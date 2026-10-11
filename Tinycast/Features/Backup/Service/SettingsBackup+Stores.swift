@@ -134,6 +134,7 @@ extension SettingsBackup {
         backup.hiddenLauncherItems = Array(core.visibility.hiddenItemKeys)
         backup.hiddenLauncherKinds = Array(core.visibility.disabledKinds)
         backup.launcherAliases = core.aliases.aliases
+        backup.launcherImmediateAliases = core.aliases.immediateAliases.sorted()
         backup.pinnedEmoji = core.pinnedEmoji.glyphs
         return backup
     }
@@ -174,6 +175,9 @@ extension SettingsBackup {
             core.aliases.replace(launcherAliases)
             // Counted after the store, which drops blanks the file may carry.
             summary.aliases += core.aliases.aliases.count
+        }
+        if let launcherImmediateAliases {
+            core.aliases.replaceImmediateAliases(Set(launcherImmediateAliases))
         }
         if let pinnedEmoji {
             core.pinnedEmoji.replace(pinnedEmoji)

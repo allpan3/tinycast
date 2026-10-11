@@ -253,6 +253,7 @@ struct BackupArchiveTests {
         backup.hiddenLauncherItems = []
         backup.hiddenLauncherKinds = []
         backup.launcherAliases = [:]
+        backup.launcherImmediateAliases = []
         backup.pinnedEmoji = []
         return backup
     }
