@@ -27,16 +27,26 @@ extension UpdatesSuite {
         }
 
         @Test(arguments: [
-            "0.2", "0.2.1.3", "0.2.x", "0.2.-1", "0.2.0-alpha.1",
-            "0.2.0-beta", "0.2.0-beta.x", "", "nightly"
+            "0.2", "0.2.x", "0.2.-1", "0.2.0-alpha.1",
+            "0.2.0-beta", "0.2.0-beta.x", "", "nightly",
+            "0.2.1.0", "0.2.1.3-beta.1", "0.2.1.3.4", "0.2.1.x", "0.2.1.-1"
         ])
         func rejectsInvalidTags(_ tag: String) {
             #expect(AppVersion(tag) == nil)
         }
 
+        @Test func readsALocalReleaseRevision() throws {
+            let version = try #require(AppVersion("v0.2.1.3"))
+            #expect(version.localRevision == 3)
+            #expect(version.description == "0.2.1.3")
+            #expect(!version.isPrerelease, "a local release follows its stable base")
+        }
+
         @Test(arguments: [
             ("1.10.0", "1.9.0"), ("2.0.0", "1.99.99"), ("0.2.1", "0.2.0"),
-            ("1.0.0", "1.0.0-beta.5"), ("0.2.0-beta.10", "0.2.0-beta.9"), ("0.3.0-beta.1", "0.2.9")
+            ("1.0.0", "1.0.0-beta.5"), ("0.2.0-beta.10", "0.2.0-beta.9"), ("0.3.0-beta.1", "0.2.9"),
+            ("0.11.19.1", "0.11.19"), ("0.11.19.10", "0.11.19.9"), ("0.11.20", "0.11.19.99"),
+            ("0.12.0", "0.11.19.99"), ("0.11.19.1", "0.11.19-beta.99")
         ])
         func ordersVersionsByNumericPrecedence(_ later: String, _ earlier: String) throws {
             let newer = try #require(AppVersion(later))
@@ -44,7 +54,9 @@ extension UpdatesSuite {
             #expect(newer > older)
         }
 
-        @Test(arguments: [("0.2.1", "0.2.1", true), ("0.2.0-beta.1", "0.2.0", false)])
+        @Test(arguments: [
+            ("0.2.1", "0.2.1", true), ("0.2.0-beta.1", "0.2.0", false), ("0.11.19.1", "0.11.19.1", true)
+        ])
         func equalityIncludesThePrereleaseCounter(_ lhs: String, _ rhs: String, _ equal: Bool) throws {
             let first = try #require(AppVersion(lhs))
             let second = try #require(AppVersion(rhs))
@@ -57,6 +69,12 @@ extension UpdatesSuite {
             #expect(try JSONDecoder().decode(AppVersion.self, from: data) == version)
             let text = try #require(String(bytes: data, encoding: .utf8))
             #expect(text == #""0.2.0-beta.7""#)
+        }
+
+        @Test func aLocalReleaseSurvivesTheCacheFile() throws {
+            let version = try #require(AppVersion("0.11.19.1"))
+            let data = try JSONEncoder().encode(version)
+            #expect(try JSONDecoder().decode(AppVersion.self, from: data) == version)
         }
 
         @Test func aCorruptCachedVersionFailsToDecode() {
@@ -121,7 +139,7 @@ extension UpdatesSuite {
             Release(tag: "v0.3.0", assets: ["Tinycast-0.3.0.dmg"]),
             Release(tag: "v0.3.0", assets: ["Tinycast-Universal-0.3.0.zip"]),
             Release(tag: "v0.3.0", assets: ["Tinycast-0.2.0.zip"]),
-            Release(tag: "nightly"), Release(tag: "v0.3.0-beta.1")
+            Release(tag: "nightly"), Release(tag: "v0.3.0-beta.1"), Release(tag: "v0.3.0.1")
         ])
         private func theFeedSkipsUninstallableReleases(_ release: Release) throws {
             let body = try JSONEncoder().encode([release])
@@ -137,7 +155,8 @@ extension UpdatesSuite {
 
         @Test(arguments: [
             (String?.some("0.3.0"), "0.2.0", true), ("0.2.0", "0.2.0", false),
-            (String?.none, "0.2.0", false), ("0.3.0", "0.4.0", false)
+            (String?.none, "0.2.0", false), ("0.3.0", "0.4.0", false),
+            ("0.2.0", "0.2.0.1", false), ("0.3.0", "0.2.0.99", true)
         ])
         func onlyAReleaseNewerThanTheRunningVersionIsOffered(
             _ candidate: String?, _ installed: String, _ offered: Bool
