@@ -21,6 +21,17 @@ struct AliasFieldTests {
         field.window.makeFirstResponder(editor)
         field.settle()
         #expect(editor.string == " ", "focusing Space cannot turn it into the word Space")
+        let font = try #require(editor.font)
+        let labelWidth = ("Space" as NSString).size(withAttributes: [.font: font]).width
+        let editorOrigin = field.window.convertPoint(toScreen: editor.convert(NSPoint.zero, to: nil))
+        for index in 0...1 {
+            let range = NSRange(location: index, length: 0)
+            editor.setSelectedRange(range)
+            let caret = editor.firstRect(forCharacterRange: range, actualRange: nil)
+            #expect(
+                caret.minX >= editorOrigin.x + labelWidth + Theme.Spacing.xxs,
+                "Space's caret clears its label at position \(index)")
+        }
         field.window.makeFirstResponder(nil)
         field.settle()
         #expect(aliases.alias(for: key) == " ", "focus loss preserves the saved Space alias")
@@ -28,6 +39,7 @@ struct AliasFieldTests {
         aliases.setAlias("files", for: key)
         field.settle()
         #expect(editor.string == "files", "a normal alias still displays its actual text")
+        #expect(editor.textContainerInset.width == 0, "a letter alias keeps its original editing area")
         #expect(editor.accessibilityValue() == "files", "normal alias accessibility stays native")
 
         aliases.setAlias(" ", for: key)
@@ -44,6 +56,14 @@ struct AliasFieldTests {
         aliases.setAlias("", for: key)
         field.settle()
         #expect(editor.string.isEmpty, "clearing an alias empties the native editor")
+
+        field.window.makeFirstResponder(editor)
+        editor.insertText(" ", replacementRange: NSRange(location: 0, length: 0))
+        field.settle()
+        let typedCaret = editor.firstRect(forCharacterRange: editor.selectedRange(), actualRange: nil)
+        #expect(
+            typedCaret.minX >= editorOrigin.x + labelWidth + Theme.Spacing.xxs,
+            "typing Space moves the caret beyond its label")
     }
 }
 
