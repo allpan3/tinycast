@@ -27,10 +27,11 @@ struct AliasFieldTests {
         for index in 0...1 {
             let range = NSRange(location: index, length: 0)
             editor.setSelectedRange(range)
+            field.settle()
             let caret = editor.firstRect(forCharacterRange: range, actualRange: nil)
             #expect(
-                caret.minX >= editorOrigin.x + labelWidth + Theme.Spacing.xxs,
-                "Space's caret clears its label at position \(index)")
+                abs(caret.minX - editorOrigin.x - labelWidth) <= 1,
+                "Space's caret sits at its label's end at position \(index)")
         }
         field.window.makeFirstResponder(nil)
         field.settle()
@@ -62,8 +63,8 @@ struct AliasFieldTests {
         field.settle()
         let typedCaret = editor.firstRect(forCharacterRange: editor.selectedRange(), actualRange: nil)
         #expect(
-            typedCaret.minX >= editorOrigin.x + labelWidth + Theme.Spacing.xxs,
-            "typing Space moves the caret beyond its label")
+            abs(typedCaret.minX - editorOrigin.x - labelWidth) <= 1,
+            "typing Space places the caret at its label's end")
     }
 }
 
