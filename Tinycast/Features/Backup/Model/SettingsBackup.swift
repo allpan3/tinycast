@@ -14,6 +14,7 @@ struct SettingsBackup: Codable {
     var hiddenLauncherItems: [String]?
     var hiddenLauncherKinds: [String]?
     var launcherAliases: [String: String]?
+    var launcherImmediateAliases: [String]?
     var pinnedEmoji: [String]?
 
     /// Enums store by raw value, so an unknown one is ignored rather than failing.
@@ -165,6 +166,7 @@ extension SettingsBackup {
             part.hiddenLauncherItems = hiddenLauncherItems
             part.hiddenLauncherKinds = hiddenLauncherKinds
             part.launcherAliases = launcherAliases
+            part.launcherImmediateAliases = launcherImmediateAliases
             part.pinnedEmoji = pinnedEmoji
         case .quicklinks:
             part.quicklinks = quicklinks
