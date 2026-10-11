@@ -21,6 +21,45 @@ struct SpaceGestureTests {
         #expect(SpaceDirection.previous.reversed == .next)
     }
 
+    // MARK: Navigation
+
+    @Test func navigationFollowsDisplayOrderIncludingFullscreen() throws {
+        let first = try #require(SpaceNavigation(Self.display(current: 1)))
+        #expect(first.destination(.previous) == nil, "the left edge has no destination")
+        #expect(first.destination(.next) == 46)
+        #expect(first.currentSpace == 1, "a snapshot keeps the source Space for transition confirmation")
+        let middle = try #require(SpaceNavigation(Self.display(current: 46)))
+        #expect(middle.destination(.previous) == 1, "fullscreen can switch to the previous desktop")
+        #expect(middle.destination(.next) == 900, "fullscreen can switch to the next desktop")
+        let last = try #require(SpaceNavigation(Self.display(current: 900)))
+        #expect(last.destination(.next) == nil, "the right edge has no destination")
+        #expect(last.destination(.previous) == 46, "sparse Space IDs do not affect navigation")
+    }
+
+    @Test func aSingleSpaceHasNoNeighbors() throws {
+        let single = try #require(SpaceNavigation(Self.display(current: 1, spaces: [["id64": UInt64(1)]])))
+        #expect(single.destination(.previous) == nil)
+        #expect(single.destination(.next) == nil)
+    }
+
+    @Test func aMalformedSnapshotStartsNoGesture() {
+        #expect(SpaceNavigation(Self.display(current: 2)) == nil, "an unknown current Space")
+        #expect(SpaceNavigation(Self.display(current: 1, spaces: [])) == nil, "an empty display")
+        #expect(
+            SpaceNavigation(Self.display(current: 1, spaces: [["id64": UInt64(1)], [:]])) == nil,
+            "a missing ID cannot make an invalid neighbor disappear")
+        #expect(
+            SpaceNavigation(Self.display(current: 1, spaces: [["id64": UInt64(1)], ["id64": UInt64(1)]])) == nil,
+            "duplicate IDs cannot create a false neighbor")
+        #expect(SpaceNavigation([:]) == nil, "missing display data")
+    }
+
+    @Test func eachDisplayKeepsItsOwnIdentity() {
+        var other = Self.display(current: 900)
+        other["Display Identifier"] = "display-b"
+        #expect(SpaceNavigation(other)?.displayIdentifier == "display-b")
+    }
+
     // MARK: Fixed point
 
     /// The floor is what keeps a deliberately tiny progress from quantizing away to a no-op.
@@ -155,6 +194,17 @@ struct SpaceGestureTests {
     }
 
     // MARK: Reading results
+
+    /// One display's Space snapshot; the second of three default Spaces is fullscreen (type 4).
+    private static func display(current: UInt64, spaces: [[String: Any]]? = nil) -> [String: Any] {
+        let identifiers: [UInt64] = [1, 46, 900]
+        return [
+            "Display Identifier": "display-a",
+            "Current Space": ["id64": current],
+            "Spaces": spaces
+                ?? identifiers.enumerated().map { ["id64": $0.element, "type": $0.offset == 1 ? 4 : 0] }
+        ]
+    }
 
     private static func fields(
         _ phase: SpaceGesture.Phase, _ direction: SpaceDirection, augmented: Bool
