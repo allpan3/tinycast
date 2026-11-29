@@ -116,9 +116,7 @@ done
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Tinycast.app"
-ln -s /Applications "$STAGE/Applications"
-diskutil image create from "$STAGE" --format UDZO --volumeName Tinycast "$DMG" >/dev/null
+./Scripts/make-dmg.sh "$APP" "$DMG"
 ditto -c -k --keepParent --sequesterRsrc "$APP" "$ZIP"
 ditto -x -k "$ZIP" "$STAGE/zip-check"
 ./Scripts/verify-signature.sh "$STAGE/zip-check/Tinycast.app" "$IDENTITY"
