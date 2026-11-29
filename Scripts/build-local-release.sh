@@ -84,7 +84,6 @@ echo "Building Tinycast ${VERSION} from ${UPSTREAM_TAG}…"
 if ! xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
     -destination 'platform=macOS' -derivedDataPath "$DERIVED" \
     ARCHS="$ARCHITECTURES" ONLY_ACTIVE_ARCH=NO \
-    PRODUCT_NAME=Tinycast \
     MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$REVISION" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" \
     OTHER_CODE_SIGN_FLAGS='--timestamp=none' build > "$BUILD_LOG" 2>&1; then
@@ -97,7 +96,9 @@ APP="$DERIVED/Build/Products/Release/Tinycast.app"
 ACTUAL_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 [[ $ACTUAL_VERSION == "$VERSION" ]]
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist") == com.abueammar.tinycast ]]
+[[ $(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist") == 26.0 ]]
 for BIN in "$APP/Contents/MacOS/Tinycast" "$APP/Contents/Helpers/ClipboardTextHelper" \
+    "$APP/Contents/Helpers/FileIndexHelper" \
     "$APP/Contents/Helpers/Tinycast Dictation.app/Contents/MacOS/Tinycast Dictation"; do
     SLICES="$(lipo -archs "$BIN")"
     for ARCH in $ARCHITECTURES; do
@@ -116,9 +117,7 @@ done
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Tinycast.app"
-ln -s /Applications "$STAGE/Applications"
-diskutil image create from "$STAGE" --format UDZO --volumeName Tinycast "$DMG" >/dev/null
+./Scripts/make-dmg.sh "$APP" "$DMG"
 ditto -c -k --keepParent --sequesterRsrc "$APP" "$ZIP"
 ditto -x -k "$ZIP" "$STAGE/zip-check"
 ./Scripts/verify-signature.sh "$STAGE/zip-check/Tinycast.app" "$IDENTITY"
