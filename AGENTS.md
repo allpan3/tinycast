@@ -123,6 +123,8 @@ feature's doc, under its own `## Invariants`.
 
 ## Conventions worth knowing up front
 
+- **Build and test inside VMPal's macOS VM, never on this Mac.** `./Scripts/vm-run.sh <command>`
+  runs a command there on a synced copy of this checkout. See [vm.md](docs/vm.md).
 - **User-facing text is localized through `Localizable.xcstrings`**: SwiftUI literals as they are,
   `String(localized:)` wherever text travels as a `String`, one literal per sentence. Run
   `./Scripts/sync-strings.sh` after changing any, and translate all eight languages in the same change.
